@@ -1,0 +1,40 @@
+name: mdc-lite
+
+services:
+  mdc-lite:
+    image: ${MDC_IMAGE:?Set MDC_IMAGE to the verified release tag or digest}
+    restart: unless-stopped
+    init: true
+    user: "${MDC_UID:-1000}:${MDC_GID:-1000}"
+    ports:
+      - "${MDC_BIND:-127.0.0.1}:${MDC_PORT:-9210}:9210"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MDC_ADMIN_USER: ${MDC_ADMIN_USER:-}
+      MDC_ADMIN_PASS: ${MDC_ADMIN_PASS:-}
+      MDC_CONFIG: /app/state/config.yaml
+      MDC_DB_FILE: /app/state/mdc.db
+      MDC_LOG_FILE: /app/logs/mdc.log
+    volumes:
+      - mdc-state:/app/state
+      - mdc-logs:/app/logs
+      - mdc-output:/app/output
+      - type: bind
+        source: ${MDC_MEDIA_DIR:?Set MDC_MEDIA_DIR to your media directory}
+        target: /media
+        bind:
+          create_host_path: false
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  mdc-state:
+  mdc-logs:
+  mdc-output:
