@@ -33,6 +33,8 @@ mdc-lite 是面向个人 JAV 媒体库的资料刮削、文件整理与可视化
 | 本地预览 `4.1.0-local-rc3` | Linux x64 | [mdc-lite-4.1.0-local-rc3-linux-x64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.1.0-local-rc3/mdc-lite-4.1.0-local-rc3-linux-x64.tar.gz) |
 | 本地预览 `4.1.0-local-rc3` | Linux arm64 | [mdc-lite-4.1.0-local-rc3-linux-arm64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.1.0-local-rc3/mdc-lite-4.1.0-local-rc3-linux-arm64.tar.gz) |
 
+每个平台下载一个完整包，并用对应 Release 的 `SHA256SUMS.txt` 校验。GitHub 自动生成的 `Source code` 附件仅是本仓库文档，不能作为程序安装包。
+
 Docker 版用于已有 Docker/Compose 环境，数据保存在持久化目录或卷中。本地版无需另装 Python 或 Docker，解压后由启动器在本机运行 Web 服务。
 
 使用 Docker 离线包时，先按随附校验文件核对归档并导入 Docker，再根据 Compose 安装说明启动。
