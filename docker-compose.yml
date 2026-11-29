@@ -1,3 +1,8 @@
+# 使用示例：
+#   export MDC_IMAGE=ghcr.io/nothingfall/mdc-lite-releases:latest
+#   export MDC_MEDIA_DIR=/path/to/your/media
+#   export MDC_ADMIN_PASS='choose-your-own-strong-password'
+#   docker compose up -d
 name: mdc-lite
 
 services:

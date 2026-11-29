@@ -1,78 +1,99 @@
-# 本地版安装与使用
+# Linux 独立应用与本地预览版安装指南
 
-适用于 `4.1.0-local-rc3` **预览版**。下载入口见[首页](../README.md#下载与版本)。程序包已包含本地后端、构建好的网页、运行环境和媒体工具，无需分别部署前后端，也无需安装 Python、Node.js 或 Docker。
+无需安装 Docker、Python 或 Node.js。程序包内含 Cython 编译的后端核心、Web 前端界面及静态媒体工具（`ffmpeg` / `ffprobe`），解压即可运行。
 
-## 选择系统和处理器
+## 一、支持平台与系统要求
 
-| 包名后缀 | 适用环境 | 当前验证边界 |
+| 包名模式 | 适用环境 | 系统要求与说明 |
 | --- | --- | --- |
-| `windows-x64.zip` | Intel/AMD 64 位 Windows | 在 Windows Server 2022 验证；Windows 10/11 真实桌面仍待验证，无代码签名 |
-| `macos-arm64.tar.gz` | Apple Silicon Mac，macOS 14 或更高 | 不适用于 Intel Mac；未做 Developer ID 签名或公证 |
-| `linux-arm64.tar.gz` | ARM64 Linux，GLIBC 2.36+ | 在 Debian 12 验证 |
-| `linux-x64.tar.gz` | x86-64 Linux，GLIBC 2.38+ | 在 Ubuntu 24.04 验证 |
+| `mdc-lite-<tag>-linux-x64.tar.gz` | Linux x86-64（`1.1+` 自动构建） | 要求 **GLIBC 2.38+**（如 Ubuntu 24.04+、Debian 13+ 等）；不适用于 Alpine/musl |
+| `mdc-lite-4.1.0-local-rc3-linux-arm64.tar.gz` | Linux ARM64（`4.1.0-local-rc3` 预览） | 要求 **GLIBC 2.36+**（如 Debian 12+）；不适用于 Alpine/musl |
+| `mdc-lite-4.1.0-local-rc3-macos-arm64.tar.gz` | macOS Apple Silicon（`4.1.0-local-rc3` 预览） | 要求 macOS 14+（不支持 Intel Mac；未签名/未公证） |
+| `mdc-lite-4.1.0-local-rc3-windows-x64.zip` | Windows x64（`4.1.0-local-rc3` 预览） | 未进行代码签名，首次运行可能触发系统安全提示 |
 
-Linux 包不适用于原生 Alpine/musl。以上是当前构建要求与已验环境，不代表所有满足版本条件的系统都已测试。SMB/NFS/UNC 的实际共享挂载仍待验收。
+---
 
-## 校验与解压
+## 二、校验与解压（以 Linux x64 为例）
 
-下载所需的**一个完整压缩包**及同一 Release 的 `SHA256SUMS.txt`，不需要分片拼接。
+从 [Releases 页面](https://github.com/nothingfall/mdc-lite-releases/releases) 下载对应版本的安装包与 `SHA256SUMS.txt`：
 
-- Windows PowerShell：`Get-FileHash .\mdc-lite-4.1.0-local-rc3-windows-x64.zip -Algorithm SHA256`。
-- macOS：`shasum -a 256 mdc-lite-4.1.0-local-rc3-macos-arm64.tar.gz`。
-- Linux：`sha256sum mdc-lite-4.1.0-local-rc3-linux-x64.tar.gz`；ARM64 替换文件名。
-
-将计算结果与校验文件中该包的行比较，确认一致后完整解压。各平台解压后统一为 `mdc-lite/`；其中程序和 `_internal/` 必须保持相邻。不要只取出一个可执行文件。
-
-## 启动
-
-Windows：进入解压后的 `mdc-lite` 文件夹，双击 `mdc-lite.exe`，或在 PowerShell 执行：
-
-```powershell
-.\mdc-lite.exe start
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar -xzf mdc-lite-<tag>-linux-x64.tar.gz
+cd mdc-lite
 ```
 
-macOS / Linux：在终端进入解压后的 `mdc-lite` 文件夹：
+> 解压后的 `mdc-lite` 可执行文件与同级的 `_internal/` 目录必须保持相邻，**不要单独移动可执行文件**。
 
-```sh
+---
+
+## 三、启动、状态查询与安全停止
+
+### 桌面环境启动（自动打开浏览器）
+
+```bash
 ./mdc-lite start
 ```
 
-程序会打开本机浏览器。首次设置管理员密码；默认监听 `127.0.0.1:9210`。首次初始化时使用启动器打开的地址，以完成账号设置。macOS 首次加载原生库可能约一分钟。当前没有 `.app`、DMG 或 MSI 安装程序；系统可能提示未签名或未公证，正式签名版仍在规划中。
+### 服务器 / 无桌面 Linux 启动
 
-已存在同一用户数据目录的实例时，重复启动复用该实例。端口被其他程序占用时：
-
-```sh
-./mdc-lite start --port 0
+```bash
+./mdc-lite start --no-browser
 ```
 
-无桌面的 Linux 可用 `./mdc-lite start --no-browser`，服务仍只监听本机；远程管理时可使用自己配置的 SSH 本地端口转发。
+默认仅监听 `127.0.0.1:9210`。若端口被占用，可追加 `--port 0` 自动分配空闲端口（实际地址会在终端输出）；若需远程管理无桌面服务器，推荐通过 SSH 端口转发访问（`ssh -L 9210:127.0.0.1:9210 user@server`）。
 
-## 日常使用
+### 查询状态与停止
 
-1. 在“目录”中添加**当前运行程序的电脑能访问到的目录**。
-2. 可先在“测试刮削”输入影片代码，检查来源和配置。
-3. 扫描入库读取现有文件及 NFO；扫描本身不会下载资料或移动文件。
-4. 选择刮削、补全或整理任务，在“任务”页查看进度与明细。
+关闭浏览器不会中断后台任务。日常管理请使用启动器命令：
 
-关闭浏览器后后台任务继续。查询与安全停止：
-
-```sh
+```bash
 ./mdc-lite status
 ./mdc-lite stop
 ```
 
-Windows 对应使用 `.\mdc-lite.exe status` / `.\mdc-lite.exe stop`。如果停止仍在等待文件操作完成，先查询状态和日志。
+首次启动时请在终端或打开的页面按提示完成管理员密码初始化。
 
-## 用户数据与升级
+---
+
+## 四、使用 systemd 作为后台服务运行（Linux 服务器可选）
+
+如果你希望开机自启，可参考如下 unit 配置（按实际解压路径与用户名调整）：
+
+```ini
+[Unit]
+Description=mdc-lite Standalone Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=mdc
+Group=mdc
+WorkingDirectory=/opt/mdc-lite
+ExecStart=/opt/mdc-lite/mdc-lite start --no-browser --data-dir /var/lib/mdc-lite
+ExecStop=/opt/mdc-lite/mdc-lite stop --data-dir /var/lib/mdc-lite
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+---
+
+## 五、用户数据目录与升级
+
+配置、认证凭据、SQLite 数据库与日志默认保存在用户数据目录，与程序目录完全分离：
 
 | 系统 | 默认数据目录 |
 | --- | --- |
+| Linux | `$XDG_DATA_HOME/mdc-lite`（默认 `~/.local/share/mdc-lite`） |
 | macOS | `~/Library/Application Support/mdc-lite` |
-| Linux | `$XDG_DATA_HOME/mdc-lite`，未设置时 `~/.local/share/mdc-lite` |
 | Windows | `%LOCALAPPDATA%\mdc-lite` |
 
-配置、账号、数据库与任务历史独立于程序目录。升级前安全停止服务并备份用户数据，再解压新包到新程序目录，使用原用户数据目录启动。`--data-dir` 可以指定独立测试目录；start、status、stop 应使用同一目录。
+如需自定义位置，在 `start`、`status`、`stop` 时传入一致的 `--data-dir /path/to/data` 即可。
 
-本地版与 NAS Docker 版是独立实例，不会自动同步配置、任务或数据库。只是想操作 NAS 时，直接用浏览器访问 NAS 的现有服务即可。
+**升级步骤**：先执行 `./mdc-lite stop` 安全排空任务并停止服务，备份数据目录后，用新版本完整替换 `mdc-lite/` 程序目录，再用原数据目录启动即可。
 
-[返回首页](../README.md) · [版本状态与已知限制](RELEASE-STATUS.md)
+[返回首页](../README.md) · [版本变更](../CHANGELOG.md) · [发行状态与限制](RELEASE-STATUS.md)

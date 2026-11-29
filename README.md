@@ -1,118 +1,129 @@
 # mdc-lite
 
-mdc-lite 是面向个人 JAV 媒体库的资料刮削、文件整理与可视化管理工具。它可识别影片番号、整理元数据和图片、生成 NFO，并通过浏览器管理影片资料、女优与后台任务。
+**mdc-lite** 是面向个人媒体库的影片资料刮削、文件整理与可视化管理服务。识别影片番号，自动获取元数据、封面、剧照与字幕，生成 Emby / Jellyfin 兼容的 NFO 与图片资产，并通过现代化的 Web 界面管理影片库、女优资料与刮削任务。
 
-> **发行状态：** 发行仓库目前为私有。下方 GitHub Release 链接需要相应仓库权限；页面和候选包不代表已经向公众开放发行。
+> **发行说明**
 >
-> **版本区别：** Docker `4.0.0` 是稳定版；跨平台本地程序 `4.1.0-local-rc3` 是已验收候选，仍按预览版对待。
+> - 本仓库为 **mdc-lite 闭源发行仓库**，仅提供使用文档、部署配置、版本变更记录与编译后的发行产物（不含源代码）。
+> - 所有发行产物均由构建流水线将核心后端模块编译为原生二进制扩展（`.so`），并通过镜像逐层无源码残留审计与运行时冒烟验证。
+> - **Docker 双架构镜像（`linux/amd64` + `linux/arm64`）** 与 **Linux x64 独立应用（免容器 / 免 Python）** 均发布在本仓库的 [Releases](https://github.com/nothingfall/mdc-lite-releases/releases) 与 GHCR。
 
 ## 目录
 
-- [下载与版本](#下载与版本)
-- [启动方式](#启动方式)
-- [识别与资料刮削](#识别与资料刮削)
-- [媒体库与女优](#媒体库与女优)
-- [任务与来源设置](#任务与来源设置)
-- [安全浏览与隐私](#安全浏览与隐私)
-- [文件整理与恢复](#文件整理与恢复)
-- [真实功能边界](#真实功能边界)
-- [数据位置与升级](#数据位置与升级)
-- [安装和发行文档](#安装和发行文档)
-- [后续可能方向](#后续可能方向)
+- [下载与镜像地址](#下载与镜像地址)
+- [核心功能](#核心功能)
+- [快速开始](#快速开始)
+- [存储与整理重要说明](#存储与整理重要说明)
+- [使用指南与发行文档](#使用指南与发行文档)
+- [版本变更](#版本变更)
 
-## 下载与版本
+---
 
-请选择与运行环境相符的架构。Docker 下载适用于 Linux 容器宿主机；本地预览包包含启动器和运行所需文件。
+## 下载与镜像地址
 
-| 版本 | 平台 | 资产 |
-| --- | --- | --- |
-| Docker 稳定版 `4.0.0` | Linux x64（amd64） | [mdc-lite-4.0.0-docker-linux-x64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.0.0/mdc-lite-4.0.0-docker-linux-x64.tar.gz) |
-| Docker 稳定版 `4.0.0` | Linux arm64 | [mdc-lite-4.0.0-docker-linux-arm64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.0.0/mdc-lite-4.0.0-docker-linux-arm64.tar.gz) |
-| 本地预览 `4.1.0-local-rc3` | Windows x64 | [mdc-lite-4.1.0-local-rc3-windows-x64.zip](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.1.0-local-rc3/mdc-lite-4.1.0-local-rc3-windows-x64.zip) |
-| 本地预览 `4.1.0-local-rc3` | macOS arm64 | [mdc-lite-4.1.0-local-rc3-macos-arm64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.1.0-local-rc3/mdc-lite-4.1.0-local-rc3-macos-arm64.tar.gz) |
-| 本地预览 `4.1.0-local-rc3` | Linux x64 | [mdc-lite-4.1.0-local-rc3-linux-x64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.1.0-local-rc3/mdc-lite-4.1.0-local-rc3-linux-x64.tar.gz) |
-| 本地预览 `4.1.0-local-rc3` | Linux arm64 | [mdc-lite-4.1.0-local-rc3-linux-arm64.tar.gz](https://github.com/nothingfall/mdc-lite-releases/releases/download/v4.1.0-local-rc3/mdc-lite-4.1.0-local-rc3-linux-arm64.tar.gz) |
+### 1. Docker 镜像（推荐，支持 `linux/amd64` 与 `linux/arm64`）
 
-每个平台下载一个完整包，并用对应 Release 的 `SHA256SUMS.txt` 校验。GitHub 自动生成的 `Source code` 附件仅是本仓库文档，不能作为程序安装包。
+- **GHCR 镜像**：`ghcr.io/nothingfall/mdc-lite-releases:latest`（或指定版本标签，如 `:1.1`）
+- **离线压缩包**：前往 [Releases 页面](https://github.com/nothingfall/mdc-lite-releases/releases) 下载对应版本与架构的 `.tar.gz` 文件及 `SHA256SUMS.txt`、`docker-compose.yml`。
 
-Docker 版用于已有 Docker/Compose 环境，数据保存在持久化目录或卷中。本地版无需另装 Python 或 Docker，解压后由启动器在本机运行 Web 服务。
+### 2. Linux 独立应用（免 Docker / 免安装 Python）
 
-使用 Docker 离线包时，先按随附校验文件核对归档并导入 Docker，再根据 Compose 安装说明启动。
+- 自 `1.1` 起随发行流程自动构建 `mdc-lite-<tag>-linux-x64.tar.gz`，内置编译后端、Web 界面及静态编译验证的 FFmpeg/ffprobe，解压即可运行（要求 GLIBC 2.38+）。
+- 前往 [Releases 页面](https://github.com/nothingfall/mdc-lite-releases/releases) 获取最新版。
 
-## 启动方式
+### 3. 历史基线版本（可直接下载）
 
-| 方式 | 适合场景 | 基本步骤 |
-| --- | --- | --- |
-| Docker 稳定版 | NAS、Linux 服务器或已有容器环境 | 下载对应架构镜像，按安装说明配置媒体目录和持久化数据，再通过 Compose 启动。首次启动设置管理员密码。 |
-| 本地预览版 | 在 Windows、macOS 或 Linux 个人电脑上直接运行 | 完整解压程序目录并运行启动器；首次打开页面时设置管理员密码。不要拆开移动程序内的 `_internal` 目录。 |
+| 版本 | 形态 | 适用平台 | 下载入口 |
+| --- | --- | --- | --- |
+| `v4.0.0` | Docker 稳定版 | Linux x64 (`amd64`) / ARM64 | [v4.0.0 Release](https://github.com/nothingfall/mdc-lite-releases/releases/tag/v4.0.0) |
+| `v4.1.0-local-rc3` | 跨平台本地预览版 | Linux x64 / ARM64、macOS ARM64、Windows x64 | [v4.1.0-local-rc3 Release](https://github.com/nothingfall/mdc-lite-releases/releases/tag/v4.1.0-local-rc3) |
 
-本地版启动器会打开本机浏览器；关闭浏览器不会停止后台任务。可用 `mdc-lite status` 查看状态、用 `mdc-lite stop` 安全停止；无桌面 Linux 可使用 `mdc-lite start --no-browser`。Docker 与本地版的安装、升级步骤分别见下方文档。
+> 提示：GitHub Release 页面自动生成的 `Source code (zip/tar.gz)` 仅包含本仓库的文档与 Compose 模板，并非程序安装包。下载安装包后请务必对照 `SHA256SUMS.txt` 校验。
 
-本地启动器会复用同一用户数据目录下已有的实例；端口被占用时可为本机服务选择其他空闲端口。当前本地包通过解压后的程序目录启动，没有 `.app`、DMG 或 MSI 安装程序。
+---
 
-## 识别与资料刮削
+## 核心功能
 
-输入影片番号或扫描媒体目录后，可查看识别结果并提交刮削、补全或重新刮削任务。扫描会建立或更新媒体库索引，不会自行下载资料或整理媒体文件。
+| 模块 | 主要能力 |
+| --- | --- |
+| **影院质感海报墙** | 支持竖版海报、横版卡片、列表三种视图与骨架屏加载；内置 Emby 风格 6 项排序（加入日期、发行日期、名称、番号、评分、随机）与升降序；支持按本地文件标签（`4K`、`字幕`、`破解`、`无码`）与 NFO 内容分类独立筛选；封面自动叠加评分徽章与版本角标。 |
+| **沉浸式详情页** | 采用 `fanart → thumb → poster` 柔和模糊头图布局，展示多版本/CD 文件、视频探针信息与高清剧照灯箱（支持键盘快捷键 `/` 搜索、`Esc` 逐层关闭）。 |
+| **多源刮削与单一权威评分** | 支持多数据源聚合与自定义 JSON API / 网页解析规则（支持先测试再启用）；评分严格以 DMM 为首选，无有效评分时回退已启用且有效配置 Cookie 的 JavDB；支持不依赖本地视频的「测试刮削」。 |
+| **独立女优库 v1 与艺名归并** | 内置只读版本化人物数据库（352 位常见女优、1,704 条多语种别名映射与简介证据），结合本地手工锁定资料（`name_locked`），自动合并曾用名与异体字卡片；支持头像上传裁剪、来源刷新与资料锁定。 |
+| **Jellyfin / Emby 女优同步** | 支持保存前连接与鉴权探测，通过独立异步后台通道将已入库女优的头像（Base64 + MIME 适配，支持代理下载）与简介同步至 Jellyfin / Emby。 |
+| **LLM 翻译与传统翻译** | 支持 OpenAI 兼容接口的 LLM 翻译引擎管理（内置可扩展模板、行内连通性测试、设为当前）与 MyMemory 传统引擎。 |
+| **文件整理、硬链接与隔离恢复** | 支持原地整理、移动、复制和硬链接模式，生成 NFO、海报（含 YuNet 人脸识别 2:3 竖版裁切与左上角版本角标）、背景图、缩略图、字幕与剧照；支持先预览影响范围再隔离文件，并可按记录恢复或确认清理。 |
+| **隐私安全浏览模式** | 一键模糊遮罩影片封面、背景、剧照、女优头像及测试图片，并可隐藏标题与简介仅保留番号；安全模式下背景原图不进入页面 DOM。 |
 
-刮削任务可获取影片元数据和可用图片，并生成 NFO、封面、背景图、缩略图、字幕及剧照集合。实际结果取决于影片识别、已配置的数据来源和网络可用性。
+---
 
-“测试刮削”可以直接输入番号预览识别和来源结果，无需先导入对应视频文件。
+## 快速开始
 
-## 媒体库与女优
+### 方式一：Docker Compose（NAS / Linux 服务器推荐）
 
-影片页提供海报墙或列表、搜索、排序和筛选；详情可查看媒体文件、版本/CD 与图库。默认可以聚焦已有刮削资料的作品，也可切换查看仅扫描或全部作品。
+1. 下载本仓库根目录的 [`docker-compose.yml`](docker-compose.yml)，放入独立部署目录并创建 `.env`：
 
-女优页展示本库人物及其关联作品。只有具备明确身份依据的艺名才会归并；证据冲突或不足时会保留为不同人物，避免按相似姓名或同片出演自动合并。
+```dotenv
+MDC_IMAGE=ghcr.io/nothingfall/mdc-lite-releases:latest
+MDC_MEDIA_DIR=/absolute/path/to/your/media
+MDC_ADMIN_USER=admin
+MDC_ADMIN_PASS=replace-with-your-own-strong-password
+MDC_UID=1000
+MDC_GID=1000
+MDC_BIND=127.0.0.1
+MDC_PORT=9210
+TZ=Asia/Shanghai
+```
 
-人物详情支持维护显示资料、锁定手工确认的字段、上传并裁剪头像、从来源刷新头像，并展示有来源的简介。手工锁定用于避免后续资料刷新覆盖人工确认内容。
+2. 启动容器：
 
-文件属性筛选与 NFO 中的内容分类分开处理。例如 NFO 标签中的“4K”不等于已确认本地视频文件具有 4K 画面。
+```bash
+docker compose up -d
+```
 
-## 任务与来源设置
+3. 浏览器打开 `http://127.0.0.1:9210`（如需局域网访问请将 `MDC_BIND` 改为宿主机 IP 或 `0.0.0.0`），使用 `.env` 中设置的管理员账号登录。详细步骤与离线导入见 [Docker 安装与升级指南](docs/INSTALL-DOCKER.md)。
 
-任务页面可查看进度、失败原因和待处理问题，并支持取消、重试和问题处理。运行中的目录、番号和路径任务可协作暂停与继续：暂停在当前工作单元结束后生效，继续沿用原任务选项和当前全局设置重新处理，不提供字节级断点。
+### 方式二：Linux 独立应用（免 Docker）
 
-待处理队列支持搜索、分类筛选和批量操作；提交前可预览操作范围，确认后返回逐项结果。保存计划和定时运行可用于重复刮削，定时计划可暂停或重新启用。日志支持文本与等级筛选；关闭浏览器不会终止本地后台任务。
+1. 从 [Releases](https://github.com/nothingfall/mdc-lite-releases/releases) 下载 `mdc-lite-<tag>-linux-x64.tar.gz` 与 `SHA256SUMS.txt` 并校验解压：
 
-设置页按功能管理网络、翻译、命名、字幕、并发和数据来源。可配置支持的来源、认证信息及自定义 JSON API 或网页解析规则，并在启用前测试规则。网络来源的站点结构和可用性可能变化。
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar -xzf mdc-lite-<tag>-linux-x64.tar.gz
+cd mdc-lite
+```
 
-## 安全浏览与隐私
+2. 启动服务（无桌面服务器加 `--no-browser`）：
 
-可在界面开启安全浏览，对封面、背景、剧照、人物头像和测试图片加模糊遮罩；还可隐藏影片标题和简介，只保留番号。安全浏览只改变当前页面的显示，不修改媒体文件或刮削资料。
+```bash
+./mdc-lite start --no-browser
+./mdc-lite status
+./mdc-lite stop
+```
 
-## 文件整理与恢复
+详细参数、用户数据目录及 `systemd` 服务配置见 [Linux 与本地应用安装指南](docs/INSTALL-LOCAL.md)。
 
-完成资料任务后，可按所选模式原地整理、移动或复制媒体及相关资料。执行前应核对输入目录、目标位置和当前备份；扫描本身与实际文件整理是不同操作。
+---
 
-隔离文件前可预览影响范围，之后可按记录恢复；永久清理需要明确确认。请在重要媒体库上操作前备份相关媒体资料、配置与数据库。
+## 存储与整理重要说明
 
-## 真实功能边界
+1. **NAS / 千部以上媒体库存储建议**：
+   建议将 Docker 持久卷 `mdc-state`（`/app/state`，含 `mdc.db` 数据库、配置与认证信息）与 `mdc-logs`（`/app/logs`）放到 **SSD / NVMe** 存储池，媒体目录 `/media` 保留在机械盘（HDD）。千部以上影片并发刮削时，若数据库与视频写盘争抢机械盘随机 I/O，可能导致界面卡顿或前端状态探测短暂提示“连接失败”。
+2. **硬链接模式（`hardlink`）挂载要求**：
+   硬链接仅在**同一文件系统且同一个 Docker bind mount** 下有效（例如将共同父目录挂载为 `/media`，源目录使用 `/media/incoming`、目标目录使用 `/media/organized`）。分开挂载的 `/media` 与 `/app/output` 之间无法创建硬链接（触发 `EXDEV`），失败时不会回退复制。
+3. **首次密码与安全**：
+   首次启动禁止留空密码或使用旧默认密码 `mdc-admin`。初始化成功后，可从 `.env` 移除 `MDC_ADMIN_USER` / `MDC_ADMIN_PASS` 并重建容器，之后即可在 Web 页面修改密码；若环境变量继续保留，则始终以环境变量为准。
 
-- mdc-lite 管理媒体资料和文件，不提供播放器、远程串流或视频转码功能。
-- 可识别的番号、资料完整度和图片质量受文件命名、外部站点、账号权限、网络及来源规则影响；不保证每部作品都能匹配，也不保证来源长期可用。
-- 目录浏览只能访问当前运行环境已挂载且有权限读取的路径。Docker 看不到未挂载进容器的宿主机目录。
-- 人物归并依赖明确证据，不承诺自动识别全部艺名或构建全网人物片单。
-- 任务暂停在当前工作单元完成后生效；继续沿用原任务选项和当前全局设置重新处理，完整项目是否跳过取决于原任务模式，不是字节级断点恢复。
-- 硬链接整理尚未实现；不要把它当作可用整理模式。
-- Docker `4.0.0` 使用含冒号的自定义来源 ID 时，NFO 可能产生无法由标准 XML 解析的前缀；本地候选已修复此问题，稳定 Docker 镜像仍保留原版本。
-- 本地预览包的已验收架构不等于各操作系统的正式支持承诺：macOS 仅 Apple Silicon，要求 macOS 14 或更新版本；没有 Intel Mac 包。Linux arm64 要求 GLIBC 2.36+，Linux x64 要求 GLIBC 2.38+。
-- Windows x64 仍是预览候选，Windows 10/11 兼容性和真实桌面环境尚未正式验收；程序未签名，macOS 包也未完成 Developer ID 签名或公证。SMB、NFS 和 UNC 共享路径尚未进行真实挂载验收。
+---
 
-## 数据位置与升级
+## 使用指南与发行文档
 
-Docker 版将配置、账号、数据库、日志和输出保存在独立持久化位置；本地版将这些用户数据保存在操作系统的用户数据目录中，与程序目录分开。升级前先安全停止服务并备份；本地版升级时替换完整程序目录并保留原用户数据。
+- [版本变更说明 (CHANGELOG)](CHANGELOG.md)
+- [Docker 安装、离线导入、升级与回退指南](docs/INSTALL-DOCKER.md)
+- [Linux 独立应用与本地预览版安装指南](docs/INSTALL-LOCAL.md)
+- [发行状态、验证范围与已知限制](docs/RELEASE-STATUS.md)
+- [第三方组件声明与许可说明](notices/THIRD_PARTY_NOTICES-DOCKER.md)
 
-## 安装和发行文档
+## 版本变更
 
-- [Docker 稳定版安装、升级与回退](docs/INSTALL-DOCKER.md)
-- [Windows、macOS 与 Linux 本地版安装说明](docs/INSTALL-LOCAL.md)
-- [发行状态、平台范围与已知限制](docs/RELEASE-STATUS.md)
-
-## 后续可能方向
-
-以下方向可根据使用反馈再评估，目前都没有发布日期或范围承诺：
-
-- 完善本地程序的正式桌面分发、签名与公证，并扩大系统和共享目录的兼容验收。
-- 增强数据来源健康度的持续观测、历史趋势和失效原因说明。
-- 增加人物身份依据与冲突的维护工具，支持人工审查后处理合并或拆分。
-- 改进 NFO 分类映射、内容识别质量和人工修正流程。
+完整更新历史请查看 [CHANGELOG.md](CHANGELOG.md)。
